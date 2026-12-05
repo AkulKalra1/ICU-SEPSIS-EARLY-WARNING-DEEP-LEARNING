@@ -1,8 +1,5 @@
 # Patient Health Monitoring — CNN, LSTM, Hybrid & Transformer on Real ICU Data (Sepsis Early Warning)
 
-**Registration Number:** 2430010387  
-**Submission:** Deep Learning Project Assignment (20 Marks)
-
 **Dataset:** real ICU data, [PhysioNet / Computing in Cardiology Challenge 2019](https://physionet.org/content/challenge-2019/1.0.0/) (40,336 ICU stays).  
 **Headline result:** on **754 completely unseen real patients**, the models predict sepsis **6 hours before clinical onset** with about **72–75% accuracy and 0.80–0.84 ROC-AUC** (best single run: 1D CNN, ROC-AUC 0.834). Strong classical ML (Gradient Boosting, 0.838) lands in the same range, which is what you expect on real clinical data.
 
@@ -16,8 +13,8 @@ In Intensive Care Units (ICUs), continuous monitoring of physiological signals i
 
 This project uses **Deep Learning** to predict whether an ICU patient is heading into **sepsis (Critical, y=1)** or will remain **Stable (y=0)** from **24 consecutive hourly readings**.
 
-### What changed from the first (synthetic) version
-The first version used a computer-generated dataset and reached ~95% accuracy, because synthetic data is easy to separate. This version uses **real patients**, so the numbers are lower but they are real and defensible. The notebook, step order, models, regularisation and evaluation are the same; only the data and the leakage-safe splitting changed.
+### What changed from the earlier (synthetic) version
+An earlier version of this project used a computer-generated dataset and reached ~95% accuracy, because synthetic data is easy to separate. This version uses **real patients**, so the numbers are lower but they are real and defensible.
 
 ### The 9 Monitored Signals (+ 4 flags) per hour (Features):
 | Feature | Full Name | Standard Clinical Range | Clinical Relevance |
@@ -74,12 +71,12 @@ The raw PhysioNet file (`Dataset.csv`, 154 MB) is **not** included; get it from 
 
 ---
 
-## 3. CO3 — Apply (10 Marks): Model Implementation
+## 3. Model Implementation
 
 ### Why CNN, LSTM, Hybrid and Transformer (The Core Deep Learning Concepts)
 
 **Why standard Dense networks ignore time:**  
-A standard Multilayer Perceptron flattens all 312 numbers (24 × 13) into an unordered vector. It treats Hour 1 and Hour 24 identically. (Honest note from our ablation: on this dataset a regularised MLP is surprisingly competitive, see A1 below, so temporal structure helps less than textbooks suggest.)
+A standard Multilayer Perceptron flattens all 312 numbers (24 × 13) into an unordered vector. It treats Hour 1 and Hour 24 identically. (Note from the ablation: on this dataset a regularised MLP is surprisingly competitive, see A1 below, so temporal structure helps less than textbooks suggest.)
 
 ### 1D CNN (Conv1D) — Local Temporal Pattern Extractor:
 - **How it operates:** A 1D convolutional filter slides along the 24-hour axis. With `kernel_size=3`, it examines local 3-hour windows.
@@ -93,14 +90,14 @@ A standard Multilayer Perceptron flattens all 312 numbers (24 × 13) into an uno
 
 ### CNN + LSTM Hybrid:
 - **How it operates:** `Input (24, 13) → Conv1D (32 filters) → MaxPool1D → LSTM (32 units) → Dense head → ŷ`
-- **Idea:** Conv1D extracts local features; LSTM tracks how they evolve. In our results it is **competitive with, not clearly better than**, the single models (differences are within run-to-run noise).
+- **Idea:** Conv1D extracts local features; LSTM tracks how they evolve. In these results it is **competitive with, not clearly better than**, the single models (differences are within run-to-run noise).
 
 ### Transformer (self-attention):
 - Processes all 24 hours at once with multi-head attention plus positional embedding. On ~14k training windows it does not beat the simpler models, as expected for small data.
 
 ---
 
-### Key Deep Learning Criteria (15-Mark Viva Section)
+### Key Deep Learning Concepts (Viva Notes)
 
 #### Criterion 1: Bias and Variance in Model Training
 - **High Bias (Underfitting):** Training and validation loss both high and flat.
@@ -133,7 +130,7 @@ A standard Multilayer Perceptron flattens all 312 numbers (24 × 13) into an uno
 
 ---
 
-### CO3 Performance Summary (unseen test patients, notebook run as shipped)
+### Performance Summary (unseen test patients, notebook run as shipped)
 
 | Metric | 1D CNN | LSTM | CNN + LSTM Hybrid | Transformer |
 | :--- | :---: | :---: | :---: | :---: |
@@ -151,7 +148,7 @@ A standard Multilayer Perceptron flattens all 312 numbers (24 × 13) into an uno
 
 ---
 
-## 4. CO4 — Comparative Analysis (5 Marks): Baselines on the Same Test Patients
+## 4. Comparative Analysis: Baselines on the Same Test Patients
 
 All models below are evaluated on the **same 754 unseen test patients** (2,950 windows). Classical models see the flattened 312 numbers (no time order).
 
@@ -176,7 +173,7 @@ All models below are evaluated on the **same 754 unseen test patients** (2,950 w
 
 ---
 
-## 5. CO5 — Innovation (5 Marks): Ablation Study & Novel Contribution
+## 5. Ablation Study & Contributions
 
 ### Contributions
 1. **Leakage-safe real-data pipeline:** matched case/control windows, patient-level split with an explicit no-overlap assertion.
@@ -232,32 +229,15 @@ Fixed random seed (42) for reproducibility.
 
 ---
 
-## 7. Resume / GitHub Summary
+## 7. Summary and Limitations
 
-> Built an early sepsis warning system on 5,000 real ICU patients (PhysioNet 2019): 24-hour vitals and lab windows, leakage-safe patient-level split, 1D CNN / LSTM / CNN-LSTM / Transformer vs Logistic Regression, Random Forest and Gradient Boosting; ~75% accuracy and 0.83 ROC-AUC on unseen patients, 6 hours before clinical onset.  
+> Built an early sepsis warning system on 5,000 real ICU patients (PhysioNet 2019): 24-hour vitals and lab windows, leakage-safe patient-level split, 1D CNN / LSTM / CNN-LSTM / Transformer compared with Logistic Regression, Random Forest and Gradient Boosting; ~75% accuracy and 0.83 ROC-AUC on unseen patients, 6 hours before clinical onset.  
 > *Python, TensorFlow/Keras, scikit-learn, Pandas, Matplotlib*
 
-**Limitations (say these before an interviewer asks):** one dataset, my own patient-level split (not the official Challenge utility score), balanced case/control sampling (real sepsis prevalence is only a few percent, so precision in deployment would be lower), run-to-run variation of about ±2 points, and not a clinical tool.
+**Limitations:** one dataset; my own patient-level split (not the official Challenge utility score); balanced case/control sampling (real sepsis prevalence is only a few percent, so precision in deployment would be lower); run-to-run variation of about ±2 points; and this is a research prototype, not a clinical tool.
 
 ---
 
-## 8. Submission Checklist
+## 8. Data Source and Licence
 
-| Requirement | Status |
-| :--- | :---: |
-| Source code (Jupyter Notebook) | ✅ |
-| Real dataset (CSV + Excel preview) | ✅ |
-| Saved Models (.keras) | ✅ |
-| requirements.txt | ✅ |
-| README with all sections | ✅ |
-| CO3 — Model Implementation | ✅ |
-| CO4 — Comparative Analysis (real baselines) | ✅ |
-| CO5 — Innovation (real ablation study) | ✅ |
-| Bias & Variance discussion | ✅ |
-| Cross-Validation (StratifiedGroupKFold, 5-Fold) | ✅ |
-| Train/Val/Test split (by patient, no leakage) | ✅ |
-| Early Stopping | ✅ |
-| Dropout regularization | ✅ |
-| L1/L2 regularization | ✅ |
-| Precision, Recall, F1, Accuracy, ROC-AUC | ✅ |
-| Loss vs Epoch plots | ✅ |
+Data: [PhysioNet / Computing in Cardiology Challenge 2019](https://physionet.org/content/challenge-2019/1.0.0/), licensed CC BY 4.0. Code: MIT License (see `LICENSE`).
